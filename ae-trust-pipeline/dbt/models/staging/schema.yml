@@ -1,0 +1,16 @@
+version: 2
+models:
+  - name: stg_ae_all_versions
+    description: All file versions, typed.
+    columns:
+      - name: org_code
+        data_tests: [not_null]
+      - name: month
+        data_tests: [not_null]
+  - name: stg_ae
+    description: Latest version of each month, one row per provider.
+    columns:
+      - name: org_code
+        data_tests: [not_null]
+      - name: org_name
+        data_tests: [not_null]

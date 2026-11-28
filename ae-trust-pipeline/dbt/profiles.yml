@@ -1,0 +1,7 @@
+ae_trust:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('AE_DB') }}"
+      threads: 1

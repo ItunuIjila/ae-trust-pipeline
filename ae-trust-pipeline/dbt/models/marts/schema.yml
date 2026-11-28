@@ -1,0 +1,13 @@
+version: 2
+models:
+  - name: ae_versions
+    description: Totals per month, provider and file version.
+  - name: ae_performance
+    description: Four-hour performance for England and each provider.
+    columns:
+      - name: pct_within_4h
+        description: >
+          Attendances not over four hours divided by all attendances (all department types,
+          including booked appointments).
+  - name: ae_revisions
+    description: What changed when NHS England republished a month.
