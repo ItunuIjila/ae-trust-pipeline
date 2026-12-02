@@ -36,6 +36,21 @@ You should see `All checks passed.`
 
 **No local Python?** Once this repo is on GitHub, choose Code, then Codespaces, then Create codespace. It installs and builds for you. Then run `streamlit run app.py`.
 
+## Put it online (Streamlit Community Cloud)
+
+1. Publish this repository on GitHub as a public repository.
+2. Go to share.streamlit.io and sign in with GitHub.
+3. Choose **Create app**, pick the repository and branch, and set the main file to `app.py`.
+4. Under **Advanced settings**, choose Python 3.12, then **Deploy**.
+
+The first visitor triggers a build of the data and checks, which takes under a minute. Later visitors get the saved result. A free app goes to sleep when nobody has visited for a while, so open it a few minutes before you need it.
+
+## The dashboard pages
+
+* **Overview:** a plain-English headline, change since last month, and the trend chart.
+* **Can I trust this?:** checks passed, warnings, revisions and where each figure came from.
+* **About the data:** method, source, licence and limits.
+
 ## Get the latest official data
 
     python -m pipeline.download
