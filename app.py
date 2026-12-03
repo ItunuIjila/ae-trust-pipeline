@@ -58,7 +58,7 @@ def query(sql: str):
 
 def banner() -> None:
     if SIMULATED:
-        st.warning(f"SIMULATED DATA for the '{build_name}' exercise. These are not real NHS figures.")
+        st.warning(f"SIMULATED DATA for the '{build_name}' exercise. ")
 
 
 def footer(latest) -> None:

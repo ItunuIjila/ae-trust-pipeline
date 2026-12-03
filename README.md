@@ -2,7 +2,7 @@
 
 Turn NHS England's monthly A&E files into a dashboard that can answer: where did this number come from, has it been checked, and has it changed?
 
-    NHS CSV files -> fingerprinted raw copies -> DuckDB -> dbt models and tests -> Streamlit
+    NHS CSV files ->  raw copies -> DuckDB -> dbt models and tests -> Streamlit
 
 ## Quick start
 
@@ -85,5 +85,7 @@ The downloader never overwrites a file. A republished month is saved alongside t
     dbt docs serve --project-dir dbt --profiles-dir dbt --target-path ../build/real
 
 (Set `AE_DB` to the full path of `build/real/warehouse.duckdb` first.) This shows the lineage graph.
+
+Data source: https://www.england.nhs.uk/statistics/statistical-work-areas/
 
 Workshop exercises are in [WORKSHOP.md](WORKSHOP.md).
