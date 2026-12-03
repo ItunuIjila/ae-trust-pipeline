@@ -5,6 +5,7 @@ from pathlib import Path
 
 import altair as alt
 import duckdb
+import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).parent
@@ -21,6 +22,11 @@ LIMITS = [
     "'Type 1', which counts only major A&E departments.",
     "This shows how quickly patients were dealt with, not the quality of their care.",
 ]
+
+# One colour and one line style per series, used in every chart so they read the same way.
+SERIES = ["England", "Hull trust", "95% standard"]
+COLOURS = ["#2B7BBA", "#E8710A", "#7A8B94"]
+DASHES = [[1, 0], [6, 4], [2, 3]]
 
 st.set_page_config(page_title="A&E four-hour performance", layout="wide")
 
@@ -58,7 +64,7 @@ def query(sql: str):
 
 def banner() -> None:
     if SIMULATED:
-        st.warning(f"SIMULATED DATA for the '{build_name}' exercise. ")
+        st.warning(f"SIMULATED DATA for the '{build_name}' exercise. These are not real NHS figures.")
 
 
 def footer(latest) -> None:
@@ -71,6 +77,57 @@ def footer(latest) -> None:
 def show_limits() -> None:
     for line in LIMITS:
         st.markdown(f"- {line}")
+
+
+def month_view(column: str, scope: str, months: list) -> None:
+    """Pick one month and see every trust's result, with Hull, England and the standard marked."""
+    st.divider()
+    st.subheader("Look at one month")
+    st.write("Pick a month to see how every trust with a major A&E did, and where Hull sits.")
+    picked = st.select_slider("Month", options=months, value=months[-1],
+                              format_func=lambda m: f"{m:%B %Y}")
+    month_data = query("select org_code, type1_attendances, pct_within_4h, type1_pct_within_4h "
+                       f"from ae_performance where month = '{picked:%Y-%m-%d}'")
+    hull_row = month_data.loc[month_data.org_code == "RWA", column]
+    england_row = month_data.loc[month_data.org_code == "ENGLAND", column]
+    if hull_row.empty or pd.isna(hull_row.iloc[0]) or england_row.empty:
+        st.info(f"No {scope} figure is available for Hull's trust in {picked:%B %Y}.")
+        return
+    hull, england = float(hull_row.iloc[0]), float(england_row.iloc[0])
+    # Compare like with like: only trusts that run a major (Type 1) A&E, as NHS England does.
+    # Small urgent-care providers with no major A&E would otherwise fill the top of the chart.
+    trusts = month_data[(month_data.org_code != "ENGLAND")
+                        & (month_data.type1_attendances > 0)].dropna(subset=[column])
+    total = len(trusts)
+    rank = int((trusts[column] > hull).sum()) + 1
+    met = int((trusts[column] >= 95).sum())
+
+    for box, (label, text, help_text) in zip(st.columns(3), [
+            (f"Hull trust, {picked:%B %Y}", f"{hull:.1f}%", None),
+            (f"England, {picked:%B %Y}", f"{england:.1f}%", None),
+            ("Hull's rank among trusts", f"{rank} of {total}",
+             "Out of trusts with a major (Type 1) A&E. 1 is the best-performing trust.")]):
+        box.metric(label, text, help=help_text)
+
+    marks = pd.DataFrame({"label": SERIES, "value": [england, hull, 95.0]})
+    scale = alt.Scale(domain=[0, 100])
+    bars = alt.Chart(trusts).mark_bar(color="#B8C7CF").encode(
+        x=alt.X(f"{column}:Q", bin=alt.Bin(step=5, extent=[0, 100]), scale=scale,
+                title="% within four hours"),
+        y=alt.Y("count():Q", title="Number of trusts"))
+    lines = alt.Chart(marks).mark_rule(size=3).encode(
+        x=alt.X("value:Q", scale=scale),
+        color=alt.Color("label:N", title=None, scale=alt.Scale(domain=SERIES, range=COLOURS)),
+        strokeDash=alt.StrokeDash("label:N", legend=None,
+                                  scale=alt.Scale(domain=SERIES, range=DASHES)),
+        tooltip=["label", alt.Tooltip("value:Q", format=".1f")])
+    st.altair_chart(alt.layer(bars, lines), width="stretch")
+    reached = "No trust reached" if met == 0 else f"{met} trust(s) reached"
+    st.caption(f"Chart summary, {picked:%B %Y}: {total} trusts with a major A&E, grouped in steps of five points. "
+               f"Results ranged from {trusts[column].min():.1f}% to {trusts[column].max():.1f}%, "
+               f"with a middle value of {trusts[column].median():.1f}%. Hull's trust was at "
+               f"{hull:.1f}% and England at {england:.1f}%. {reached} the 95% standard. "
+               "The lines differ in style as well as colour.")
 
 
 def overview() -> None:
@@ -109,10 +166,13 @@ def overview() -> None:
 
     st.altair_chart(
         alt.Chart(data).mark_line(point=True).encode(
-            x=alt.X("month:T", title="Month"),
+            x=alt.X("month:T", title="Month",
+                    axis=alt.Axis(format="%b %y", tickCount="month", labelAngle=-45)),
             y=alt.Y(f"{column}:Q", title="% within four hours", scale=alt.Scale(zero=False)),
-            color=alt.Color("area:N", title=None),
-            strokeDash=alt.StrokeDash("area:N", title=None),
+            color=alt.Color("area:N", title=None,
+                            scale=alt.Scale(domain=SERIES[:2], range=COLOURS[:2])),
+            strokeDash=alt.StrokeDash("area:N", title=None,
+                                      scale=alt.Scale(domain=SERIES[:2], range=DASHES[:2])),
             tooltip=["area", alt.Tooltip("month:T", format="%B %Y"), column],
         ), width="stretch")
     spans = []
@@ -121,6 +181,8 @@ def overview() -> None:
         spans.append(f"{area} ranged from {series.min():.1f}% to {series.max():.1f}%")
     st.caption(f"Chart summary, {len(months)} months from {months[0]:%B %Y}: "
                + " and ".join(spans) + ". The two lines differ in style as well as colour.")
+
+    month_view(column, scope, months)
 
     with st.expander("What these figures cannot tell you"):
         show_limits()

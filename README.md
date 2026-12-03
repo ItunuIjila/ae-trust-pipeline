@@ -87,5 +87,8 @@ The downloader never overwrites a file. A republished month is saved alongside t
 (Set `AE_DB` to the full path of `build/real/warehouse.duckdb` first.) This shows the lineage graph.
 
 Data source: https://www.england.nhs.uk/statistics/statistical-work-areas/
+You can view the dashboard here: https://ae-trust-pipeline-pydata-hull.streamlit.app/
+
+Codespace link: https://special-broccoli-xq5xxpj5prpcxqv-8501.app.github.dev/
 
 Workshop exercises are in [WORKSHOP.md](WORKSHOP.md).
